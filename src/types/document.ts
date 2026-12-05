@@ -13,9 +13,10 @@ export interface DocItem {
   userId: string
   title: string
   type: DocumentType
-  expiryDate: string // ISO string, e.g. "2027-03-15"
+  expiryDate: string // "YYYY-MM-DD"
   notes?: string
-  photoUri?: string
+  // Compressed photo stored as a data URI ("data:image/jpeg;base64,...")
+  photoUri?: string | null
   notificationIds: string[] // saved so we can cancel them on edit/delete
   calendarEventId?: string // saved so we can remove it on edit/delete
   createdAt: string

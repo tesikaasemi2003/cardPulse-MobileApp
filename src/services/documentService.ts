@@ -17,6 +17,7 @@ export interface DocFormData {
   type: DocumentType
   expiryDate: string
   notes: string
+  photoUri: string | null
 }
 
 // Each user has their own subcollection: users/{uid}/documents

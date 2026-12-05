@@ -3,7 +3,7 @@ import { describeExpiry, ExpiryStatus, formatDate, getExpiryStatus } from "@/uti
 import { getTypeLabel } from "@/utils/documentTypes"
 import MaterialIcons from "@react-native-vector-icons/material-icons"
 import { memo } from "react"
-import { Pressable, StyleSheet, Text, View } from "react-native"
+import { Image, Pressable, StyleSheet, Text, View } from "react-native"
 
 const STATUS_COLORS: Record<ExpiryStatus, { bg: string; fg: string }> = {
   expired: { bg: "#FEE2E2", fg: "#DC2626" },
@@ -27,6 +27,13 @@ function DocumentCard({ doc, onPress, onDelete }: Props) {
       onPress={() => onPress(doc.id)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
+      {doc.photoUri ? (
+        <Image source={{ uri: doc.photoUri }} style={styles.thumb} />
+      ) : (
+        <View style={[styles.thumb, styles.thumbEmpty]}>
+          <MaterialIcons name="description" size={28} color="#9CA3AF" />
+        </View>
+      )}
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={1}>
           {doc.title}
@@ -52,11 +59,18 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
     alignItems: "center",
+    gap: 14,
     backgroundColor: "#FFFFFF",
     borderRadius: 14,
-    padding: 16
+    padding: 14
   },
   pressed: { opacity: 0.8 },
+  thumb: { width: 64, height: 64, borderRadius: 10 },
+  thumbEmpty: {
+    backgroundColor: "#F3F4F6",
+    alignItems: "center",
+    justifyContent: "center"
+  },
   info: { flex: 1, gap: 4 },
   title: { fontSize: 17, fontWeight: "700", color: "#111827" },
   type: { fontSize: 13, color: "#6B7280" },

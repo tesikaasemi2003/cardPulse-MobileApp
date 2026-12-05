@@ -1,14 +1,17 @@
 import AppButton from "@/components/AppButton"
 import AppInput from "@/components/AppInput"
+import CameraModal from "@/components/CameraModal"
 import DateField from "@/components/DateField"
 import { useDocuments } from "@/context/DocumentsContext"
 import { DocumentType } from "@/types/document"
 import { fromISODate, toISODate } from "@/utils/dates"
 import { DOCUMENT_TYPES } from "@/utils/documentTypes"
+import { compressToDataUri } from "@/utils/imageUtils"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -32,8 +35,21 @@ export default function DocumentForm() {
     existing ? fromISODate(existing.expiryDate) : new Date()
   )
   const [notes, setNotes] = useState(existing?.notes ?? "")
+  const [photo, setPhoto] = useState<string | null>(existing?.photoUri ?? null)
+  const [cameraOpen, setCameraOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+
+  const handleCapture = async (uri: string) => {
+    try {
+      const dataUri = await compressToDataUri(uri)
+      setPhoto(dataUri)
+      setCameraOpen(false)
+    } catch (e) {
+      setCameraOpen(false)
+      setError((e as Error).message)
+    }
+  }
 
   const handleSave = async () => {
     setError("")
@@ -47,7 +63,8 @@ export default function DocumentForm() {
         title: title.trim(),
         type,
         expiryDate: toISODate(expiry),
-        notes: notes.trim()
+        notes: notes.trim(),
+        photoUri: photo
       }
       if (isEdit && id) {
         await updateDocument(id, data)
@@ -99,6 +116,27 @@ export default function DocumentForm() {
         }}
       />
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.group}>
+          <Text style={styles.label}>Document photo</Text>
+          {photo ? (
+            <View style={styles.photoBox}>
+              <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
+              <View style={styles.photoActions}>
+                <Pressable onPress={() => setCameraOpen(true)}>
+                  <Text style={styles.photoAction}>Retake</Text>
+                </Pressable>
+                <Pressable onPress={() => setPhoto(null)}>
+                  <Text style={[styles.photoAction, styles.remove]}>Remove</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : (
+            <Pressable style={styles.photoEmpty} onPress={() => setCameraOpen(true)}>
+              <Text style={styles.photoEmptyText}>Tap to scan with the camera</Text>
+            </Pressable>
+          )}
+        </View>
+
         <AppInput
           label="Title"
           value={title}
@@ -146,6 +184,12 @@ export default function DocumentForm() {
         />
         {isEdit && <AppButton title="Delete document" onPress={handleDelete} variant="danger" />}
       </ScrollView>
+
+      <CameraModal
+        visible={cameraOpen}
+        onClose={() => setCameraOpen(false)}
+        onCapture={handleCapture}
+      />
     </KeyboardAvoidingView>
   )
 }
@@ -156,6 +200,22 @@ const styles = StyleSheet.create({
   cancel: { color: "#208AEF", fontSize: 16 },
   group: { gap: 8 },
   label: { fontSize: 14, fontWeight: "600", color: "#374151" },
+  photoBox: { gap: 8 },
+  photo: { width: "100%", height: 200, borderRadius: 12, backgroundColor: "#E5E7EB" },
+  photoActions: { flexDirection: "row", gap: 24 },
+  photoAction: { color: "#208AEF", fontSize: 15, fontWeight: "600" },
+  remove: { color: "#DC2626" },
+  photoEmpty: {
+    height: 120,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: "#9CA3AF",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF"
+  },
+  photoEmptyText: { color: "#6B7280", fontSize: 15 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
