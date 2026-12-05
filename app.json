@@ -62,7 +62,8 @@
         {
           "faceIDPermission": "CardPulse uses Face ID to unlock your document vault"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

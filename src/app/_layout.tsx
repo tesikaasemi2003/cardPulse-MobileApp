@@ -1,5 +1,6 @@
 import "@/services/firebase"
 import { AuthProvider, useAuth } from "@/context/AuthContext"
+import { DocumentsProvider } from "@/context/DocumentsContext"
 import { Stack, useRouter, useSegments } from "expo-router"
 import { useEffect } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
@@ -35,7 +36,9 @@ function AuthGate() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <AuthGate />
+      <DocumentsProvider>
+        <AuthGate />
+      </DocumentsProvider>
     </AuthProvider>
   )
 }

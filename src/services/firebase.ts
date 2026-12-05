@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage"
 import { getApp, getApps, initializeApp } from "firebase/app"
 import * as firebaseAuth from "firebase/auth"
-import { getFirestore } from "firebase/firestore"
+import { Firestore, getFirestore, initializeFirestore } from "firebase/firestore"
 
 const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -31,5 +31,16 @@ try {
   auth = firebaseAuth.getAuth(app)
 }
 
-export { auth }
-export const db = getFirestore(app)
+let db: Firestore
+try {
+  db = initializeFirestore(app, {
+    // Helps on networks where the default Firestore connection is blocked
+    experimentalAutoDetectLongPolling: true,
+    ignoreUndefinedProperties: true
+  })
+} catch {
+  // initializeFirestore throws if it already ran (fast refresh)
+  db = getFirestore(app)
+}
+
+export { auth, db }
