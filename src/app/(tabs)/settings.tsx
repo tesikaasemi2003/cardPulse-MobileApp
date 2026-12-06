@@ -1,12 +1,14 @@
 import AppButton from "@/components/AppButton"
 import { useAuth } from "@/context/AuthContext"
+import { useLock } from "@/context/LockContext"
 import { countScheduledReminders, sendTestNotification } from "@/services/notificationService"
 import { useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
-import { Alert, StyleSheet, Text, View } from "react-native"
+import { Alert, StyleSheet, Switch, Text, View } from "react-native"
 
 export default function Settings() {
   const { user, logout } = useAuth()
+  const { ready, enabled, setLockEnabled } = useLock()
   const [reminderCount, setReminderCount] = useState<number | null>(null)
 
   // Refresh the count every time this tab is opened
@@ -17,6 +19,15 @@ export default function Settings() {
         .catch(() => setReminderCount(null))
     }, [])
   )
+
+  const handleToggleLock = async (value: boolean) => {
+    try {
+      const message = await setLockEnabled(value)
+      if (message) Alert.alert("Biometric lock", message)
+    } catch (e) {
+      Alert.alert("Biometric lock", (e as Error).message)
+    }
+  }
 
   const handleTest = async () => {
     try {
@@ -50,6 +61,18 @@ export default function Settings() {
       </View>
 
       <View style={styles.card}>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>Biometric lock</Text>
+            <Text style={styles.hint}>
+              Ask for Face ID / fingerprint every time CardPulse is opened.
+            </Text>
+          </View>
+          <Switch value={enabled} onValueChange={handleToggleLock} disabled={!ready} />
+        </View>
+      </View>
+
+      <View style={styles.card}>
         <Text style={styles.label}>Scheduled reminders on this device</Text>
         <Text style={styles.name}>{reminderCount ?? "-"}</Text>
         <Text style={styles.hint}>
@@ -71,6 +94,9 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4
   },
+  row: { flexDirection: "row", alignItems: "center", gap: 12 },
+  rowText: { flex: 1 },
+  rowTitle: { fontSize: 17, fontWeight: "700", color: "#111827" },
   label: { fontSize: 13, color: "#6B7280" },
   name: { fontSize: 20, fontWeight: "700", color: "#111827" },
   email: { fontSize: 15, color: "#374151" },

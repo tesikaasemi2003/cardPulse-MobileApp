@@ -1,7 +1,9 @@
-import "@/services/notificationService"
 import "@/services/firebase"
+import "@/services/notificationService"
+import LockOverlay from "@/components/LockOverlay"
 import { AuthProvider, useAuth } from "@/context/AuthContext"
 import { DocumentsProvider } from "@/context/DocumentsContext"
+import { LockProvider } from "@/context/LockContext"
 import { Stack, useRouter, useSegments } from "expo-router"
 import { useEffect } from "react"
 import { ActivityIndicator, StyleSheet, View } from "react-native"
@@ -24,7 +26,11 @@ function AuthGate() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }}><Stack.Screen name="document/form" options={{ presentation: "modal", headerShown: true }} /></Stack>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* A normal pushed screen (not a native modal) so the lock overlay always covers it */}
+        <Stack.Screen name="document/form" options={{ headerShown: true }} />
+      </Stack>
+      <LockOverlay />
       {initializing && (
         <View style={styles.splash}>
           <ActivityIndicator size="large" color="#208AEF" />
@@ -37,9 +43,11 @@ function AuthGate() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <DocumentsProvider>
-        <AuthGate />
-      </DocumentsProvider>
+      <LockProvider>
+        <DocumentsProvider>
+          <AuthGate />
+        </DocumentsProvider>
+      </LockProvider>
     </AuthProvider>
   )
 }
@@ -47,6 +55,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   splash: {
     ...StyleSheet.absoluteFillObject,
+    zIndex: 300,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "#FFFFFF"
