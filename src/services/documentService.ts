@@ -45,18 +45,23 @@ export function subscribeToDocuments(
 }
 
 // CREATE
-export async function addDocument(uid: string, data: DocFormData) {
+export async function addDocument(uid: string, data: DocFormData, notificationIds: string[]) {
   await addDoc(documentsRef(uid), {
     ...data,
     userId: uid,
-    notificationIds: [], // filled in when reminders are scheduled
+    notificationIds,
     createdAt: new Date().toISOString()
   })
 }
 
 // UPDATE
-export async function updateDocument(uid: string, id: string, data: DocFormData) {
-  await updateDoc(doc(db, "users", uid, "documents", id), { ...data })
+export async function updateDocument(
+  uid: string,
+  id: string,
+  data: DocFormData,
+  notificationIds: string[]
+) {
+  await updateDoc(doc(db, "users", uid, "documents", id), { ...data, notificationIds })
 }
 
 // DELETE

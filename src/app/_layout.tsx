@@ -1,3 +1,4 @@
+import "@/services/notificationService"
 import "@/services/firebase"
 import { AuthProvider, useAuth } from "@/context/AuthContext"
 import { DocumentsProvider } from "@/context/DocumentsContext"
