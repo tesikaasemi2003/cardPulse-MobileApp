@@ -18,6 +18,6 @@ export interface DocItem {
   // Compressed photo stored as a data URI ("data:image/jpeg;base64,...")
   photoUri?: string | null
   notificationIds: string[] // saved so we can cancel them on edit/delete
-  calendarEventId?: string // saved so we can remove it on edit/delete
+  calendarEventId?: string | null // saved so we can update/remove the event on edit/delete
   createdAt: string
 }

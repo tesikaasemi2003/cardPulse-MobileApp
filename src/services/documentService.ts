@@ -20,6 +20,12 @@ export interface DocFormData {
   photoUri: string | null
 }
 
+// Ids of the device-side things created for a document
+export interface DocExtras {
+  notificationIds: string[]
+  calendarEventId: string | null
+}
+
 // Each user has their own subcollection: users/{uid}/documents
 const documentsRef = (uid: string) => collection(db, "users", uid, "documents")
 
@@ -45,11 +51,11 @@ export function subscribeToDocuments(
 }
 
 // CREATE
-export async function addDocument(uid: string, data: DocFormData, notificationIds: string[]) {
+export async function addDocument(uid: string, data: DocFormData, extras: DocExtras) {
   await addDoc(documentsRef(uid), {
     ...data,
+    ...extras,
     userId: uid,
-    notificationIds,
     createdAt: new Date().toISOString()
   })
 }
@@ -59,9 +65,9 @@ export async function updateDocument(
   uid: string,
   id: string,
   data: DocFormData,
-  notificationIds: string[]
+  extras: DocExtras
 ) {
-  await updateDoc(doc(db, "users", uid, "documents", id), { ...data, notificationIds })
+  await updateDoc(doc(db, "users", uid, "documents", id), { ...data, ...extras })
 }
 
 // DELETE

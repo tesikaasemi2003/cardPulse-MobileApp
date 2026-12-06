@@ -17,6 +17,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View
 } from "react-native"
@@ -36,6 +37,7 @@ export default function DocumentForm() {
   )
   const [notes, setNotes] = useState(existing?.notes ?? "")
   const [photo, setPhoto] = useState<string | null>(existing?.photoUri ?? null)
+  const [addToCalendar, setAddToCalendar] = useState(Boolean(existing?.calendarEventId))
   const [cameraOpen, setCameraOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -47,7 +49,8 @@ export default function DocumentForm() {
       setCameraOpen(false)
     } catch (e) {
       setCameraOpen(false)
-      setError((e as Error).message); Alert.alert("Photo error", (e as Error).message)
+      setError((e as Error).message)
+      Alert.alert("Photo error", (e as Error).message)
     }
   }
 
@@ -67,13 +70,19 @@ export default function DocumentForm() {
         photoUri: photo
       }
       if (isEdit && id) {
-        await updateDocument(id, data)
+        await updateDocument(id, data, { addToCalendar })
       } else {
-        await addDocument(data)
+        await addDocument(data, { addToCalendar })
       }
       router.back()
-    } catch {
-      setError("Couldn't save the document. Please try again.")
+    } catch (e) {
+      const message = (e as Error).message ?? ""; console.warn("[save error]", e)
+      // Calendar problems have a message the user can act on
+      setError(
+        message.length > 0
+          ? message
+          : "Couldn't save the document. Please try again."
+      )
     } finally {
       setSaving(false)
     }
@@ -162,6 +171,16 @@ export default function DocumentForm() {
 
         <DateField label="Expiry date" value={expiry} onChange={setExpiry} />
 
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.label}>Add to calendar</Text>
+            <Text style={styles.hint}>
+              Adds an all-day event on the expiry date to your phone calendar.
+            </Text>
+          </View>
+          <Switch value={addToCalendar} onValueChange={setAddToCalendar} />
+        </View>
+
         <AppInput
           label="Notes (optional)"
           value={notes}
@@ -198,6 +217,9 @@ const styles = StyleSheet.create({
   cancel: { color: "#208AEF", fontSize: 16 },
   group: { gap: 8 },
   label: { fontSize: 14, fontWeight: "600", color: "#374151" },
+  hint: { fontSize: 13, color: "#6B7280", marginTop: 2 },
+  switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  switchText: { flex: 1 },
   photoBox: { gap: 8 },
   photo: { width: "100%", height: 200, borderRadius: 12, backgroundColor: "#E5E7EB" },
   photoActions: { flexDirection: "row", gap: 24 },

@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext"
+import { removeExpiryEvent, upsertExpiryEvent } from "@/services/calendarService"
 import * as service from "@/services/documentService"
 import { DocFormData } from "@/services/documentService"
 import { cancelReminders, scheduleExpiryReminders } from "@/services/notificationService"
@@ -14,12 +15,16 @@ import {
   useState
 } from "react"
 
+export interface SaveOptions {
+  addToCalendar: boolean
+}
+
 interface DocumentsContextValue {
   documents: DocItem[]
   loading: boolean
   error: string | null
-  addDocument: (data: DocFormData) => Promise<void>
-  updateDocument: (id: string, data: DocFormData) => Promise<void>
+  addDocument: (data: DocFormData, options: SaveOptions) => Promise<void>
+  updateDocument: (id: string, data: DocFormData, options: SaveOptions) => Promise<void>
   removeDocument: (id: string) => Promise<void>
 }
 
@@ -66,15 +71,23 @@ export function DocumentsProvider({ children }: { children: ReactNode }) {
     return uid
   }
 
-  // CREATE: schedule reminders, then save the document together with their ids
+  // CREATE: reminders, optional calendar event, then save. Roll back if anything fails.
   const addDocument = useCallback(
-    async (data: DocFormData) => {
+    async (data: DocFormData, options: SaveOptions) => {
       const userId = requireUid()
       const ids = await scheduleExpiryReminders(data.title, data.expiryDate)
+      let eventId: string | null = null
       try {
-        await service.addDocument(userId, data, ids)
+        if (options.addToCalendar) {
+          eventId = await upsertExpiryEvent(null, data.title, data.expiryDate, data.notes)
+        }
+        await service.addDocument(userId, data, {
+          notificationIds: ids,
+          calendarEventId: eventId
+        })
       } catch (e) {
-        await cancelReminders(ids) // don't leave reminders for a document that was not saved
+        await cancelReminders(ids)
+        await removeExpiryEvent(eventId)
         throw e
       }
     },
@@ -82,31 +95,53 @@ export function DocumentsProvider({ children }: { children: ReactNode }) {
     [uid]
   )
 
-  // UPDATE: schedule the new reminders, save, then cancel the old ones
+  // UPDATE: new reminders and event first, save, and only then remove the old ones
   const updateDocument = useCallback(
-    async (id: string, data: DocFormData) => {
+    async (id: string, data: DocFormData, options: SaveOptions) => {
       const userId = requireUid()
       const old = documentsRef.current.find((d) => d.id === id)
       const ids = await scheduleExpiryReminders(data.title, data.expiryDate)
+      let eventId: string | null = old?.calendarEventId ?? null
+      let createdNewEvent = false
       try {
-        await service.updateDocument(userId, id, data, ids)
+        if (options.addToCalendar) {
+          const newId = await upsertExpiryEvent(
+            eventId,
+            data.title,
+            data.expiryDate,
+            data.notes
+          )
+          createdNewEvent = newId !== eventId
+          eventId = newId
+        } else {
+          eventId = null
+        }
+        await service.updateDocument(userId, id, data, {
+          notificationIds: ids,
+          calendarEventId: eventId
+        })
       } catch (e) {
         await cancelReminders(ids)
+        if (createdNewEvent) await removeExpiryEvent(eventId)
         throw e
       }
       await cancelReminders(old?.notificationIds)
+      if (old?.calendarEventId && old.calendarEventId !== eventId) {
+        await removeExpiryEvent(old.calendarEventId)
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [uid]
   )
 
-  // DELETE: remove the document, then cancel its reminders
+  // DELETE: remove the document, then its reminders and calendar event
   const removeDocument = useCallback(
     async (id: string) => {
       const userId = requireUid()
       const old = documentsRef.current.find((d) => d.id === id)
       await service.deleteDocument(userId, id)
       await cancelReminders(old?.notificationIds)
+      await removeExpiryEvent(old?.calendarEventId)
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [uid]
