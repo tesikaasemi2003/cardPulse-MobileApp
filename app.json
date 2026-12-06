@@ -57,6 +57,11 @@
           "calendarPermission": "CardPulse adds renewal reminders to your calendar"
         }
       ],
+
+      [
+  "expo-image-picker",
+  { "cameraPermission": "CardPulse needs the camera to scan your documents" }
+   ],
       [
         "expo-local-authentication",
         {

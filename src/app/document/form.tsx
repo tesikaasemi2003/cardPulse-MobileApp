@@ -47,7 +47,7 @@ export default function DocumentForm() {
       setCameraOpen(false)
     } catch (e) {
       setCameraOpen(false)
-      setError((e as Error).message)
+      setError((e as Error).message); Alert.alert("Photo error", (e as Error).message)
     }
   }
 
@@ -105,8 +105,6 @@ export default function DocumentForm() {
     >
       <Stack.Screen
         options={{
-          headerShown: true,
-          presentation: "modal",
           title: isEdit ? "Edit document" : "Add document",
           headerLeft: () => (
             <Pressable onPress={() => router.back()}>

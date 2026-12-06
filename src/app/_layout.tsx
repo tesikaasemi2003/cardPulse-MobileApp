@@ -23,7 +23,7 @@ function AuthGate() {
 
   return (
     <>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}><Stack.Screen name="document/form" options={{ presentation: "modal", headerShown: true }} /></Stack>
       {initializing && (
         <View style={styles.splash}>
           <ActivityIndicator size="large" color="#208AEF" />
