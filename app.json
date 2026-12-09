@@ -44,10 +44,9 @@
       "@react-native-vector-icons/material-icons",
       "expo-secure-store",
       [
-        "expo-camera",
+        "expo-image-picker",
         {
-          "cameraPermission": "CardPulse needs the camera to scan your documents",
-          "recordAudioAndroid": false
+          "cameraPermission": "CardPulse needs the camera to scan your documents"
         }
       ],
       "expo-notifications",
@@ -57,11 +56,6 @@
           "calendarPermission": "CardPulse adds renewal reminders to your calendar"
         }
       ],
-
-      [
-  "expo-image-picker",
-  { "cameraPermission": "CardPulse needs the camera to scan your documents" }
-   ],
       [
         "expo-local-authentication",
         {
