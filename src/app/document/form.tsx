@@ -3,13 +3,15 @@ import AppInput from "@/components/AppInput"
 import CameraModal from "@/components/CameraModal"
 import DateField from "@/components/DateField"
 import { useDocuments } from "@/context/DocumentsContext"
+import { extractDocumentInfo } from "@/services/ocrService"
 import { DocumentType } from "@/types/document"
-import { fromISODate, toISODate } from "@/utils/dates"
-import { DOCUMENT_TYPES } from "@/utils/documentTypes"
+import { formatDate, fromISODate, toISODate } from "@/utils/dates"
+import { DOCUMENT_TYPES, getTypeLabel } from "@/utils/documentTypes"
 import { compressToDataUri } from "@/utils/imageUtils"
 import { Stack, useLocalSearchParams, useRouter } from "expo-router"
 import { useMemo, useState } from "react"
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -39,6 +41,7 @@ export default function DocumentForm() {
   const [photo, setPhoto] = useState<string | null>(existing?.photoUri ?? null)
   const [addToCalendar, setAddToCalendar] = useState(Boolean(existing?.calendarEventId))
   const [cameraOpen, setCameraOpen] = useState(false)
+  const [extracting, setExtracting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -52,6 +55,56 @@ export default function DocumentForm() {
       setError((e as Error).message)
       Alert.alert("Photo error", (e as Error).message)
     }
+  }
+
+  // OCR: read the document photo with AI and fill the form
+  const runAutoFill = async () => {
+    if (!photo) return
+    setExtracting(true)
+    setError("")
+    try {
+      const info = await extractDocumentInfo(photo)
+      const found: string[] = []
+
+      if (info.title && !title.trim()) {
+        setTitle(info.title)
+        found.push(`Title: ${info.title}`)
+      }
+      if (info.type) {
+        setType(info.type)
+        found.push(`Type: ${getTypeLabel(info.type)}`)
+      }
+      if (info.expiryDate) {
+        setExpiry(fromISODate(info.expiryDate))
+        found.push(`Expiry date: ${formatDate(info.expiryDate)}`)
+      }
+
+      if (found.length === 0 || !info.expiryDate) {
+        Alert.alert(
+          "Couldn't read the expiry date",
+          (found.length ? found.join("\n") + "\n\n" : "") +
+            "Please enter the expiry date yourself, or retake the photo with better light."
+        )
+      } else {
+        Alert.alert("Filled from the photo", found.join("\n") + "\n\nPlease check before saving.")
+      }
+    } catch (e) {
+      Alert.alert("Auto-fill failed", (e as Error).message)
+    } finally {
+      setExtracting(false)
+    }
+  }
+
+  const handleAutoFill = () => {
+    if (!photo || extracting) return
+    Alert.alert(
+      "Read the document with AI?",
+      "The photo will be sent to Google's Gemini AI to read the expiry date.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Continue", onPress: runAutoFill }
+      ]
+    )
   }
 
   const handleSave = async () => {
@@ -76,13 +129,9 @@ export default function DocumentForm() {
       }
       router.back()
     } catch (e) {
-      const message = (e as Error).message ?? ""; console.warn("[save error]", e)
-      // Calendar problems have a message the user can act on
-      setError(
-        message.length > 0
-          ? message
-          : "Couldn't save the document. Please try again."
-      )
+      const message = (e as Error).message ?? ""
+      console.warn("[save error]", e)
+      setError(message.length > 0 ? message : "Couldn't save the document. Please try again.")
     } finally {
       setSaving(false)
     }
@@ -129,13 +178,27 @@ export default function DocumentForm() {
             <View style={styles.photoBox}>
               <Image source={{ uri: photo }} style={styles.photo} resizeMode="cover" />
               <View style={styles.photoActions}>
-                <Pressable onPress={() => setCameraOpen(true)}>
+                <Pressable onPress={() => setCameraOpen(true)} disabled={extracting}>
                   <Text style={styles.photoAction}>Retake</Text>
                 </Pressable>
-                <Pressable onPress={() => setPhoto(null)}>
+                <Pressable onPress={() => setPhoto(null)} disabled={extracting}>
                   <Text style={[styles.photoAction, styles.remove]}>Remove</Text>
                 </Pressable>
               </View>
+              <Pressable
+                style={[styles.autoFill, extracting && styles.autoFillBusy]}
+                onPress={handleAutoFill}
+                disabled={extracting}
+              >
+                {extracting ? (
+                  <View style={styles.autoFillRow}>
+                    <ActivityIndicator color="#208AEF" />
+                    <Text style={styles.autoFillText}>Reading the document...</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.autoFillText}>Auto-fill from photo (AI)</Text>
+                )}
+              </Pressable>
             </View>
           ) : (
             <Pressable style={styles.photoEmpty} onPress={() => setCameraOpen(true)}>
@@ -220,11 +283,22 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, color: "#6B7280", marginTop: 2 },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   switchText: { flex: 1 },
-  photoBox: { gap: 8 },
+  photoBox: { gap: 10 },
   photo: { width: "100%", height: 200, borderRadius: 12, backgroundColor: "#E5E7EB" },
   photoActions: { flexDirection: "row", gap: 24 },
   photoAction: { color: "#208AEF", fontSize: 15, fontWeight: "600" },
   remove: { color: "#DC2626" },
+  autoFill: {
+    borderWidth: 1.5,
+    borderColor: "#208AEF",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+    backgroundColor: "#EFF6FF"
+  },
+  autoFillBusy: { opacity: 0.8 },
+  autoFillRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  autoFillText: { color: "#208AEF", fontSize: 15, fontWeight: "600" },
   photoEmpty: {
     height: 120,
     borderRadius: 12,
