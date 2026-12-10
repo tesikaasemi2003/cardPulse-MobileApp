@@ -1,56 +1,127 @@
-# Welcome to your Expo app 👋
+# CardPulse
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+CardPulse is an Android app (React Native + Expo) that keeps track of your important
+documents and cards, such as a driving licence, passport, insurance, emission test or
+subscription, and **reminds you before they expire**.
 
-## Get started
+> Use dummy documents when testing. Do not upload real ID photos.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+| Feature | How it works |
+|---|---|
+| **Accounts** | Email + password sign-up and login (Firebase Authentication). Each user only sees their own documents. |
+| **Document CRUD** | Add, view, edit and delete documents (title, type, expiry date, notes, photo). Stored in Cloud Firestore at `users/{uid}/documents`, with a real-time listener. |
+| **Camera** | Take a photo of a document. The image is resized and compressed before it is saved. |
+| **OCR auto-fill** | Google Gemini reads the photo and fills in the title, type and expiry date. You can still edit the result. |
+| **Expiry reminders** | Local notifications are scheduled 30, 7 and 1 day before expiry (at 9:00). They are cancelled and rescheduled when a document is edited or deleted. |
+| **Calendar** | Optionally adds the expiry date as an event in the device calendar. |
+| **Biometric lock** | Optional fingerprint / face lock. The app locks when it goes to the background. The setting is kept in the secure keystore (`expo-secure-store`). |
 
-2. Start the app
+## Tech stack
 
-   ```bash
-   npx expo start
-   ```
+- Expo SDK 58, React Native 0.88, TypeScript, Expo Router (file-based routing)
+- Firebase Authentication and Cloud Firestore
+- `expo-image-picker` (camera) and `expo-image-manipulator` (compression)
+- `expo-notifications`, `expo-calendar`, `expo-local-authentication`, `expo-secure-store`
+- Google Gemini API (OCR)
+- EAS Build for the Android APK
 
-In the output, you'll find options to open the app in a
+## Project structure
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/
+  app/            Screens (Expo Router): (auth), (tabs), document/form
+  components/     AppButton, AppInput, DocumentCard, CameraModal, LockOverlay, DateField
+  context/        AuthContext, DocumentsContext, LockContext
+  services/       firebase, documentService, notificationService, calendarService,
+                  biometricService, ocrService
+  utils/          dates, documentTypes, imageUtils, authErrors
+  types/          document types
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Setup
 
-### Other setup steps
+### 1. Install
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm install
+```
 
-## Learn more
+### 2. Firebase
 
-To learn more about developing your project with Expo, look at the following resources:
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. **Authentication** -> Sign-in method -> enable **Email/Password**.
+3. **Firestore Database** -> create a database.
+4. Add a **Web app** and copy its config values.
+5. Use these Firestore rules so users can only access their own data:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/documents/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
 
-## Join the community
+### 3. Environment variables
 
-Join our community of developers creating universal apps.
+Copy `.env.example` to `.env` and fill in all 8 values (6 Firebase + Gemini key + Gemini model).
+Get a Gemini key from [Google AI Studio](https://aistudio.google.com/apikey).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+### 4. Run in development
+
+```bash
+npx expo start
+```
+
+This project uses `expo-dev-client`, so run it on an emulator or device with a development build.
+
+## Build the APK (EAS)
+
+1. Add the same 8 variables to the **Preview** environment on expo.dev (project -> Environment variables).
+2. Run:
+
+```bash
+npx eas-cli@latest build --profile preview --platform android
+```
+
+3. When the build finishes, download the `.apk` from expo.dev -> Builds.
+
+## Test on the Android Studio emulator
+
+1. Create a Pixel device with an **API 34 or 35** system image
+   (Device Manager -> Create Device). In Advanced Settings set **Camera -> Back: Webcam0** (or VirtualScene).
+2. In the emulator, set a screen lock PIN, then enroll a fingerprint
+   (Settings -> Security & privacy -> Device unlock -> Fingerprint).
+   When asked to touch the sensor, use the emulator's **Extended controls (⋮) -> Fingerprint -> Touch the sensor**.
+3. Install the APK: drag the `.apk` onto the emulator window, or
+   `adb install -r path\to\app.apk`.
+
+### Test checklist
+
+| # | Test | Expected |
+|---|---|---|
+| 1 | Register | Account is created, you land on the documents list |
+| 2 | Login, add / edit / delete a document | Changes appear immediately in the list |
+| 3 | Camera | Permission prompt, photo is taken and shown as a thumbnail |
+| 4 | Notifications | Settings -> test notification (Android 13+ asks for permission) |
+| 5 | Calendar | "Add to calendar" creates an event in the Calendar app |
+| 6 | Biometric lock | Turn it on, send the app to the background, reopen: fingerprint prompt |
+| 7 | OCR auto-fill | Photo of a dummy document fills in the fields |
+
+### Screenshots
+
+_Add the screenshots for each test here (dummy documents only)._
+
+## Security notes
+
+- `EXPO_PUBLIC_*` variables are compiled into the app, so the **Gemini key can be extracted from the APK**.
+  This is acceptable for a prototype, but restrict the key's quota in Google AI Studio. A production app
+  should call Gemini through a backend (for example a Firebase Cloud Function).
+- Photos are stored as compressed base64 strings inside Firestore documents (no Firebase Storage needed),
+  so each document must stay under Firestore's 1 MiB limit. Images are compressed for this reason.
+- Never commit `.env`. It is already listed in `.gitignore`.
