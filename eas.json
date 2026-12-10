@@ -12,6 +12,7 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -23,11 +24,5 @@
   },
   "submit": {
     "production": {}
-  },
-
-  "preview": {
-  "environment": "preview",
-  "distribution": "internal",
-  "android": { "buildType": "apk" }
-}
+  }
 }
