@@ -57,7 +57,7 @@ export default function LockOverlay() {
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...(StyleSheet.absoluteFill as object),
     zIndex: 200,
     elevation: 200,
     backgroundColor: "#FFFFFF",

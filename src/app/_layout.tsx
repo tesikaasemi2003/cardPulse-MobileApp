@@ -54,7 +54,7 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   splash: {
-    ...StyleSheet.absoluteFillObject,
+    ...(StyleSheet.absoluteFill as object),
     zIndex: 300,
     alignItems: "center",
     justifyContent: "center",
