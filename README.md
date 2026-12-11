@@ -4,7 +4,11 @@ CardPulse is an Android app (React Native + Expo) that keeps track of your impor
 documents and cards, such as a driving licence, passport, insurance, emission test or
 subscription, and **reminds you before they expire**.
 
-> Use dummy documents when testing. Do not upload real ID photos.
+Download
+
+Download the Android APK from the latest release (direct link: CardPulse-v1.0.0.apk).
+
+To try it on a computer, install it on an Android Studio emulator (drag the .apk onto the emulator window). On an Android phone, open the file and allow installing from unknown sources.
 
 ## Features
 
