@@ -117,27 +117,36 @@ npx eas-cli@latest build --profile preview --platform android
 
 All screenshots were taken on the Android Studio emulator (Pixel 8) using dummy data.
 
-01.Create an account with a name, email and password (with confirmation). Authentication is handled by Firebase.
-<img width="1080" height="2400" alt="Screenshot_20261211_093517" src="https://github.com/user-attachments/assets/6795d62d-8617-4e6f-8b5d-b0438ec9da0a" />
-
-02. Log in with email and password to open your own document vault. Each user only sees their own documents.
-   <img width="1080" height="2400" alt="Screenshot_20261211_091816" src="https://github.com/user-attachments/assets/b2ea480e-d055-4013-95e3-95d711ad3315" />
-
-03. Every document shows its photo, type and expiry date, plus a colour-coded status: red for expired ("Expired 10 days ago"), green when it is still valid ("Expires in 232 days"). The header counts how many need attention. The + button adds a document and the bin icon deletes one.
-   <img width="1080" height="2400" alt="Screenshot_20261211_091901" src="https://github.com/user-attachments/assets/5bbff616-5340-49f3-8475-3eb74ca5baa3" />
-
-04. Scan the document with the camera, then enter a title, choose a type, set the expiry date, optionally add the expiry to the phone calendar, and add notes.
-   <img width="1080" height="2400" alt="Screenshot_20261211_091931" src="https://github.com/user-attachments/assets/d013ccc7-fef6-47ee-a735-1ba80d2a42ac" />
-
-05. CardPulse sends local notifications to remind you before a document expires. This screenshot shows the test reminder from the Settings screen on the lock         screen.
-   <img width="1080" height="2400" alt="Screenshot_20261211_093701" src="https://github.com/user-attachments/assets/2b859d73-0e4c-4b05-aabd-509646a0bda5" />
-
-06. When biometric lock is on, the app locks as soon as it goes to the background. The lock screen offers Unlock, or Log out instead.
-   <img width="1080" height="2400" alt="Screenshot_20261211_091711" src="https://github.com/user-attachments/assets/d5b5d829-2191-46c6-a6ac-0162e3bdb6e3" />
-
-07. Unlocking uses the device fingerprint prompt, with the device PIN as a fallback.
-   <img width="1080" height="2400" alt="Screenshot_20261211_093755" src="https://github.com/user-attachments/assets/8ff00603-2656-49cd-adf1-c005701ff577" />
-
+<table>
+  <tr>
+    <td width="220"><img src="docs/screenshots/01-register.png" width="200" alt="Register"></td>
+    <td><b>Register</b><br>Create an account with a name, email and password (with confirmation). Authentication is handled by Firebase.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/02-login.png" width="200" alt="Login"></td>
+    <td><b>Login</b><br>Log in with email and password to open your own document vault. Each user only sees their own documents.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/03-documents-list.png" width="200" alt="Documents list"></td>
+    <td><b>Documents list</b><br>Every document shows its photo, type and expiry date, plus a colour-coded status: red for expired ("Expired 10 days ago"), green when it is still valid ("Expires in 232 days"). The header counts how many need attention. The + button adds a document and the bin icon deletes one.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/04-add-document.png" width="200" alt="Add document"></td>
+    <td><b>Add document</b><br>Scan the document with the camera, then enter a title, choose a type, set the expiry date, optionally add the expiry to the phone calendar, and add notes.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/05-expiry-notification.png" width="200" alt="Expiry reminders"></td>
+    <td><b>Expiry reminders</b><br>CardPulse sends local notifications to remind you before a document expires. This screenshot shows the test reminder from the Settings screen on the lock screen.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/06-app-locked.png" width="200" alt="App lock"></td>
+    <td><b>App lock</b><br>When biometric lock is on, the app locks as soon as it goes to the background. The lock screen offers Unlock, or Log out instead.</td>
+  </tr>
+  <tr>
+    <td width="220"><img src="docs/screenshots/07-biometric-unlock.png" width="200" alt="Biometric unlock"></td>
+    <td><b>Biometric unlock</b><br>Unlocking uses the device fingerprint prompt, with the device PIN as a fallback.</td>
+  </tr>
+</table>
 
 ## Security notes
 
